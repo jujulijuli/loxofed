@@ -41,7 +41,15 @@ lox_cli <- function(args = commandArgs(trailingOnly = TRUE)) {
                                 seed = as.integer(if (is.null(o$seed)) 1 else o$seed),
                                 date_res = if (is.null(o[["date-res"]])) "day" else o[["date-res"]]),
     qc = { cfg <- lox_config(need("config")); cdm <- lox_read_cdm(cfg); q <- lox_qc(cdm, cfg)
-           print(q, nrows = 100); dir.create(cfg$paths$output_dir, recursive = TRUE, showWarnings = FALSE)
+           dir.create(cfg$paths$output_dir, recursive = TRUE, showWarnings = FALSE)
+           if (!any(q$flag == "ERROR")) {
+             co <- lox_build_cohort(cdm, cfg); qcat <- lox_qc_catalogo(cdm, cfg, co); q <- rbind(q, .lox_qc_catalogo_rows(qcat))
+             data.table::fwrite(qcat, file.path(cfg$paths$output_dir, "qc_catalogo.csv"))
+             unk <- lox_qc_desconocidos(cdm, cfg); if (nrow(unk)) data.table::fwrite(unk, file.path(cfg$paths$output_dir, "qc_codigos_desconocidos.csv"))
+             print(q, nrows = 100)
+             if (any(qcat$estado != "OK")) { cat("\nCategorias del catalogo a revisar:\n"); print(qcat[estado != "OK", .(categoria, prev_basal, prev_ref, estado)], nrows = 100) }
+             if (nrow(unk)) { cat("\nEtiquetas de EnfC que no estan en el catalogo (las 25 mas frecuentes):\n"); print(unk) }
+           } else print(q, nrows = 100)
            data.table::fwrite(q, file.path(cfg$paths$output_dir, "qc.csv")) },
     report = { cfg <- lox_config(need("config")); lox_report_local(cfg$paths$output_dir, consensus_dir = o$consensus) },
     round1 = lox_run_round1(need("config")),

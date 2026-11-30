@@ -1,5 +1,8 @@
 # loxofed · Guía para los sitios participantes
 
+> **Nota (0.7.7):** para personas sin experiencia técnica hay una guía más sencilla, con la estructura de carpetas y órdenes simplificadas: `GUIA_PASO_A_PASO.md`. Esta guía es la referencia técnica. Desde la 0.7.7 el QC genera además `qc_catalogo.csv` (cobertura de las 60 categorías) y `qc_codigos_desconocidos.csv`; revísalos antes de la ronda 1.
+
+
 Análisis federado de multimorbilidad (red bayesiana dinámica + mortalidad). **Los datos individuales no salen del sitio**:
 el contenedor se ejecuta **sin red** y solo escribe tablas agregadas, con las celdas pequeñas suprimidas.
 

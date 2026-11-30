@@ -1,7 +1,7 @@
 Package: loxofed
 Type: Package
 Title: Federated Dynamic Bayesian Network and Mortality Analysis for LOXO
-Version: 0.7.6
+Version: 0.7.7
 Authors@R: person("Julian", "Librero", role = c("aut", "cre"), email = "maintainer@example.org")
 Description: Site-side and central tools to reproduce the LOXO multimorbidity
     analysis (two-layer 2-TBN of disease progression plus a discrete-time

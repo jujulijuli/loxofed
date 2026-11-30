@@ -67,8 +67,9 @@ lox_qc <- function(cdm, cfg) {
   add("n_filas_enfermedades", nrow(enf))
   unk <- enf[!code %in% LOXO_DIS60, .N]
   add("filas_con_codigo_fuera_de_catalogo", sup(unk), if (unk > 0) "WARN" else "OK")
-  add("codigos_del_catalogo_presentes", uniqueN(enf[code %in% LOXO_DIS60, code]),
-      if (uniqueN(enf[code %in% LOXO_DIS60, code]) < 50) "WARN" else "OK")
+  pres <- unique(enf[code %in% LOXO_DIS60, code]); falt <- setdiff(LOXO_DIS60, pres)
+  add("codigos_del_catalogo_presentes", length(pres), if (length(falt)) "WARN" else "OK")   # 0.7.7: avisa si falta ALGUNA
+  if (length(falt)) add("codigos_del_catalogo_ausentes", paste0(paste(head(falt, 12), collapse = ", "), if (length(falt) > 12) paste0(", ... y ", length(falt) - 12, " mas") else ""), "WARN")
   nf <- enf[is.na(dx_date), .N]; add("filas_con_fecha_no_parseable", sup(nf), if (nf > 0) "WARN" else "OK")
   rr <- table(factor(enf$dx_res, levels = c("day", "month", "year")))
   fy <- if (sum(rr) > 0) rr[["year"]] / sum(rr) else NA

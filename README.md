@@ -6,7 +6,7 @@ Un nodo central construye la **estructura consenso** y **meta-analiza** los coef
 
 Entrada por sitio: las dos tablas del CDM (`pacientes`, `enfermedades`). Sin red, sin microdatos fuera.
 
-**Versión 0.7.6** (0.2.0: mortalidad con fechas exactas; 0.2.1: tope de personas por sitio; 0.3.0: pesos de muestreo e informe local; 0.3.1: informe con etiquetas cortas, bosque y red en capas; 0.4.0: meta-análisis REML + Hartung-Knapp e informe central; 0.5.0: informe central en Quarto; 0.6.0: calibración observadas/esperadas y comparador de ejecuciones; 0.7.0: efecto calendario en la mortalidad; 0.7.1: registro diagnóstico durante la pandemia). Novedad respecto a 0.1.0: la mortalidad (capa 2) usa por defecto las **fechas exactas** de muerte y de
+**Versión 0.7.7** (0.2.0: mortalidad con fechas exactas; 0.2.1: tope de personas por sitio; 0.3.0: pesos de muestreo e informe local; 0.3.1: informe con etiquetas cortas, bosque y red en capas; 0.4.0: meta-análisis REML + Hartung-Knapp e informe central; 0.5.0: informe central en Quarto; 0.6.0: calibración observadas/esperadas y comparador de ejecuciones; 0.7.0: efecto calendario en la mortalidad; 0.7.1: registro diagnóstico durante la pandemia). Novedad respecto a 0.1.0: la mortalidad (capa 2) usa por defecto las **fechas exactas** de muerte y de
 diagnóstico (tiempo-persona), sin cortes anuales y sin dejar ninguna muerte fuera. La convención anterior sigue disponible
 con `model.mortality: annual_next` para replicar el informe de Navarra.
 
@@ -292,3 +292,10 @@ El informe local lo describe en la sección 1.
 
 ## 0.7.6 — enfermedades de un solo sexo
 En la capa 1 (incidencia), si casi todos los casos de un nodo son de un sexo (el otro sexo tiene ≤ 5 casos o < 1 %), el modelo se ajusta solo en ese sexo y **no se estima el efecto del sexo** (evita la separación perfecta, β≈18, p. ej. en enfermedades de próstata). `r2_coefs.csv` lleva la columna `restriccion` (`solo_Hombre`/`solo_Mujer`) y el informe local lo avisa. La mortalidad no cambia. Todos los sitios deben usar la misma versión.
+
+## 0.7.7 — QC del catálogo y guía para no técnicos
+- **QC del catálogo** (`qc_catalogo.csv`, `qc_codigos_desconocidos.csv` y filas nuevas en `qc.csv`): una fila por cada una de las 60 categorías con nº de filas/personas, años de diagnóstico, prevalencia basal y prevalencia de referencia (Navarra 2012, `LOXO_REF_PREV`). Estados `AUSENTE`, `SIN_CASOS_BASAL`, `MUY_BAJA`, `MUY_ALTA`. `codigos_del_catalogo_presentes` avisa (WARN) si falta **cualquiera** de las 60 (antes solo por debajo de 50) y `codigos_del_catalogo_ausentes` las nombra. Las etiquetas de `EnfC` que no están en el catálogo se listan con una sugerencia (p. ej. `"diabetes "` → `DIABETES`). El paquete **no mapea códigos**: `EnfC` debe traer ya el nombre exacto de la categoría.
+- **Informe local**: sección «Cobertura del catálogo de enfermedades» dentro del control de calidad.
+- **Nodo central** (`central-consensus`): escribe `descriptive/prevalence_flags.csv` (cada sitio frente a la mediana de los demás), avisa por consola y el informe central incluye «Discrepancias de prevalencia entre sitios». Mirar esto **antes** de interpretar el consenso.
+- **`docker/run_site.sh`** más sencillo: carpeta de trabajo con `config.yml`, `datos/`, `consenso/` y `salida/`; órdenes `comprobar`, `qc`, `round1`, `round2`, `report`; mensajes en español; sin `LOXO_MEM` no se limita la memoria del contenedor.
+- **`docs/GUIA_PASO_A_PASO.md`**: guía para personas sin conocimientos de Docker (Windows con WSL2 y Mac).

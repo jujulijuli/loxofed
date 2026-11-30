@@ -128,6 +128,22 @@ if (!is.null(pv)) {
 } else cat("Sin `descriptive/prevalence_by_site.csv`.")
 ```
 
+## Discrepancias de prevalencia entre sitios
+
+```{r prev-flags}
+#| results: asis
+pf <- rd("descriptive", "prevalence_flags.csv")
+if (!is.null(pf) && nrow(pf)) {
+  cat("Cada sitio se compara, categoría a categoría, con la mediana de los **demás**. Una categoría *ausente* o con una frecuencia muy distinta suele indicar un problema de **codificación o cobertura** en origen (p. ej. un código sin mapear), no una diferencia de salud. Conviene resolverlo antes de interpretar el consenso: los arcos que dependen de esas enfermedades quedarán subestimados en ese sitio.\n\n")
+  rs <- pf[, .(`Ausentes` = sum(flag == "AUSENTE_EN_SITIO"), `Muy bajas` = sum(flag == "MUY_BAJA"), `Muy altas` = sum(flag == "MUY_ALTA")), by = .(Sitio = site)]
+  print(kable(rs, align = "lrrr"))
+  cat("\n\n")
+  det <- pf[flag %in% c("AUSENTE_EN_SITIO", "MUY_BAJA")][, .(Sitio = site, Categoría = corto(node), `Prev. sitio (%)` = sprintf("%.1f", 100 * prev),
+             `Mediana de los demás (%)` = sprintf("%.1f", 100 * mediana_otros), Estado = flag)]
+  print(kable(head(det, 40), align = "lllrl"))
+} else cat("No hay discrepancias llamativas de prevalencia entre sitios (o solo hay un sitio).")
+```
+
 ```{r prev-cor}
 #| fig-height: 4.5
 if (!is.null(pv) && nsite >= 3) {

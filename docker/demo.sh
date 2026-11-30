@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # DEMO COMPLETA con datos sinteticos: 3 sitios + nodo central, todo dentro de Docker y sin red.
 # Sirve para comprobar que la imagen funciona y para ver que se genera en cada paso.
-#   docker build -f docker/Dockerfile -t loxofed:0.7.6 .
+#   docker build -f docker/Dockerfile -t loxofed:0.7.7 .
 #   ./docker/demo.sh [carpeta_de_trabajo]        # por defecto ./loxofed_demo
 set -euo pipefail
 # Una ruta relativa se interpreta desde donde ejecutas el script (no desde docker/)

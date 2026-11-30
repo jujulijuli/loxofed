@@ -5,13 +5,17 @@
 .lox_prepare <- function(cfg, dir, env) {
   cdm <- lox_read_cdm(cfg)
   qc <- lox_qc(cdm, cfg)
-  .lox_write(qc, "qc.csv", dir, env)
   if (any(qc$flag == "ERROR")) {
+    .lox_write(qc, "qc.csv", dir, env)
     print(qc[flag != "OK"]); stop("El control de calidad encontro ERRORES (ver qc.csv). Corrigelos antes de seguir.", call. = FALSE)
   }
-  if (any(qc$flag == "WARN")) { .lox_msg("QC con avisos:"); print(qc[flag == "WARN"]) }
   cohort <- lox_build_cohort(cdm, cfg)
   if (!nrow(cohort$cohorte)) stop("La cohorte esta vacia con los criterios actuales", call. = FALSE)
+  qcat <- lox_qc_catalogo(cdm, cfg, cohort); qc <- rbind(qc, .lox_qc_catalogo_rows(qcat))
+  .lox_write(qc, "qc.csv", dir, env); .lox_write(qcat, "qc_catalogo.csv", dir, env)
+  unk <- lox_qc_desconocidos(cdm, cfg); if (nrow(unk)) .lox_write(unk, "qc_codigos_desconocidos.csv", dir, env)
+  if (any(qc$flag == "WARN")) { .lox_msg("QC con avisos:"); print(qc[flag == "WARN"]) }
+  if (any(qcat$estado != "OK")) { .lox_msg("Catalogo: categorias a revisar (ver qc_catalogo.csv):"); print(qcat[estado != "OK", .(categoria, prev_basal, prev_ref, estado)]) }
   if (cohort$n_eligible > nrow(cohort$cohorte))
     .lox_msg("Cohorte: %d personas (muestra aleatoria de %d elegibles, sample_n = %d)",
              nrow(cohort$cohorte), cohort$n_eligible, cfg$cohort$sample_n)
@@ -89,6 +93,13 @@ lox_run_central_consensus <- function(site_dirs, out_dir, cfg) {
   dd <- file.path(out_dir, "descriptive"); dir.create(dd, recursive = TRUE, showWarnings = FALSE)
   data.table::fwrite(rbindlist(lapply(ids, function(s) rd("r1_prevalence.csv")[[s]][, .(site = s, node, n_pos, n, prev)])), file.path(dd, "prevalence_by_site.csv"))
   data.table::fwrite(rbindlist(lapply(ids, function(s) rd("r1_edges.csv")[[s]][, .(site = s, from, to, strength)])), file.path(dd, "edges_by_site.csv"))
+  pvs <- rbindlist(lapply(ids, function(s) rd("r1_prevalence.csv")[[s]][, .(site = s, node, n_pos, n, prev)]))
+  pf <- lox_prev_flags(pvs); data.table::fwrite(pf, file.path(dd, "prevalence_flags.csv"))
+  if (nrow(pf)) for (s in unique(pf$site)) {
+    z <- pf[site == s]
+    .lox_msg("ATENCION prevalencias: %s difiere mucho del resto en %d categorias (%d ausentes, %d muy bajas, %d muy altas). Revisa el mapeo de codigos de ese sitio antes de fiarte del consenso.",
+             s, nrow(z), sum(z$flag == "AUSENTE_EN_SITIO"), sum(z$flag == "MUY_BAJA"), sum(z$flag == "MUY_ALTA"))
+  }
   n_c <- if (nrow(res$structure)) res$structure[state %in% c("concordante", "reorientada"), .N] else 0L
   .lox_msg("Consenso: %d nodos, %d arcos causales (%d sitios) -> %s", nrow(res$nodes), n_c, length(ids), dir)
   invisible(res)

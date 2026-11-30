@@ -254,6 +254,21 @@ lox_report_local <- function(output_dir, consensus_dir = NULL, out_file = file.p
     for (i in seq_len(nrow(q))) t <- sub("@@", q$flag[i], t, fixed = TRUE)
     t <- gsub("&lt;span class='(OK|WARN|ERROR)'&gt;(.*?)&lt;/span&gt;", "<span class='\\1'>\\2</span>", t)
     add(t)
+    qcat <- rd(if (!is.null(m1)) r1 else r2, "qc_catalogo.csv")
+    if (!is.null(qcat)) {
+      add("<h3>Cobertura del catálogo de enfermedades</h3>")
+      add(.lox_plain("El catálogo tiene 60 categorías de enfermedad crónica. Aquí se comprueba que cada una aparece en los datos del sitio y que su frecuencia inicial no es extrañamente distinta de la del sitio de referencia (Navarra, 2012). Una categoría <b>ausente</b> o con frecuencia casi nula suele indicar que algún código de la fuente de datos no se transformó a la categoría del catálogo, no que la enfermedad no exista.",
+                     "<b>AUSENTE</b>: ninguna fila del fichero. <b>SIN_CASOS_BASAL</b>: hay filas pero ninguna persona la tenía al inicio. <b>MUY_BAJA / MUY_ALTA</b>: menos de una cuarta parte, o más del cuádruple, de la referencia. Una diferencia de este tipo puede ser real (otra población o fuente de datos), pero conviene confirmarlo."))
+      ab <- qcat[estado != "OK"]
+      if (nrow(ab)) {
+        tt <- ab[, .(Categoría = .lox_short(categoria), `Prevalencia inicial (%)` = ifelse(is.na(prev_basal), "<suprimido>", sprintf("%.1f", 100 * prev_basal)),
+                     `Referencia (%)` = sprintf("%.1f", 100 * prev_ref), Estado = estado)]
+        add(.lox_html_table(as.data.frame(tt), num = c("Prevalencia inicial (%)", "Referencia (%)")))
+      } else add("<p>Las 60 categorías están presentes y con frecuencias compatibles con la referencia.</p>")
+      unk <- rd(if (!is.null(m1)) r1 else r2, "qc_codigos_desconocidos.csv")
+      if (!is.null(unk) && nrow(unk)) add("<div class='note warn'><b>Etiquetas de enfermedad que no están en el catálogo:</b> ", paste(.lox_esc(head(unk$etiqueta, 8)), collapse = ", "),
+                                          ". Estas filas se descartan. Revisa <code>qc_codigos_desconocidos.csv</code> (incluye una sugerencia de categoría cuando hay una muy parecida).</div>")
+    }
   }
 
   # --- prevalencia

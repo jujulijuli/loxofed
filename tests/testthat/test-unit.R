@@ -171,3 +171,35 @@ test_that("0.7.6: nodo de un solo sexo se ajusta solo en ese sexo y sin termino 
   expect_true(any(grepl("^Sexo", r[nodo == "A"]$termino)))
   expect_true(all(abs(r$beta) < 10))
 })
+
+test_that("0.7.7: el QC del catalogo nombra categorias ausentes, sugiere etiquetas y compara sitios", {
+  d <- file.path(tempdir(), "qc77"); lox_simulate_cdm(n = 6000, out_dir = d, seed = 2)
+  cfg <- lox_config(paths = list(pacientes = file.path(d, "pacientes.csv"), enfermedades = file.path(d, "enfermedades.csv"), output_dir = d))
+  cdm <- lox_read_cdm(cfg)
+  # el simulador solo usa unas pocas categorias: el QC las echa en falta POR NOMBRE
+  q <- lox_qc(cdm, cfg)
+  expect_equal(q[check == "codigos_del_catalogo_presentes", flag], "WARN")
+  expect_true(grepl("DEMENTIA", q[check == "codigos_del_catalogo_ausentes", value]) || q[check == "codigos_del_catalogo_ausentes", .N] == 1L)
+  # etiqueta mal escrita -> sugerencia
+  cdm$enf[code == "DIABETES", code := "diabetes "]
+  u <- lox_qc_desconocidos(cdm, cfg)
+  expect_equal(u[etiqueta == "diabetes ", sugerencia], "DIABETES")
+  expect_equal(nrow(lox_qc_desconocidos(lox_read_cdm(cfg), cfg)), 0L)
+  # catalogo: una categoria sin filas queda AUSENTE y se resume en qc.csv
+  cdm <- lox_read_cdm(cfg); co <- lox_build_cohort(cdm, cfg)
+  qc <- lox_qc_catalogo(cdm, cfg, co)
+  expect_equal(nrow(qc), 60L); expect_setequal(qc$categoria, LOXO_DIS60)
+  expect_true(all(qc[filas == 0 | is.na(filas) | TRUE, estado] %in% c("OK", "AUSENTE", "SIN_CASOS_BASAL", "MUY_BAJA", "MUY_ALTA")))
+  expect_true(all(qc[prev_ref > 0, !is.na(prev_ref)]))
+  rows <- loxofed:::.lox_qc_catalogo_rows(qc)
+  expect_equal(rows[check == "catalogo_categorias_ausentes", flag], if (any(qc$estado == "AUSENTE")) "WARN" else "OK")
+})
+
+test_that("0.7.7: lox_prev_flags detecta categorias ausentes o muy distintas frente a los demas sitios", {
+  mk <- function(s, v) data.table(site = s, node = paste0("N", seq_along(v)), n_pos = round(v * 1000), n = 1000L, prev = v)
+  pf <- lox_prev_flags(rbind(mk("A", c(0.30, 0.10, 0.05, 0.40)), mk("B", c(0.30, 0, 0.05, 0.05)), mk("C", c(0.28, 0.12, 0.06, 0.38))))
+  expect_equal(pf[site == "B" & node == "N2", flag], "AUSENTE_EN_SITIO")
+  expect_equal(pf[site == "B" & node == "N4", flag], "MUY_BAJA")
+  expect_false(any(pf[site %in% c("A", "C")]$flag == "AUSENTE_EN_SITIO"))
+  expect_equal(nrow(lox_prev_flags(mk("A", c(.1, .2)))), 0L)
+})

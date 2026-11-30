@@ -145,7 +145,10 @@ test_that("pesos de muestreo escalan los recuentos descriptivos y el informe loc
   expect_match(h, "provisional")                                                     # consenso calculado con un solo sitio
   expect_false(any(grepl("Desde</th>", h) & FALSE))
   pac0 <- fread(file.path(d, "pacientes.csv")); expect_true("F_Baja" %in% names(pac0)); expect_true(all(is.na(pac0$F_Baja) | pac0$F_Baja == ""))
-  qc0 <- fread(file.path(out, "round1", "qc.csv")); expect_false(any(grepl("baja", qc0$check)))       # F_Baja vacia: sin controles de baja
+  qc0 <- fread(file.path(out, "round1", "qc.csv")); expect_false(any(grepl("baja", qc0$check[!grepl("^catalogo_", qc0$check)])))       # F_Baja vacia: sin controles de baja
+  qcat <- fread(file.path(out, "round1", "qc_catalogo.csv"))                          # 0.7.7: cobertura del catalogo
+  expect_equal(nrow(qcat), 60L); expect_true(all(c("categoria", "prev_basal", "prev_ref", "estado") %in% names(qcat)))
+  expect_true("catalogo_categorias_ausentes" %in% qc0$check); expect_match(h, "Cobertura del cat")
   expect_match(h, "Muestra aleatoria"); expect_match(h, "<svg"); expect_false(grepl("https?://", sub("w3.org", "", h)))
   expect_equal(length(gregexpr("<svg", h)[[1]]), length(gregexpr("</svg>", h)[[1]]))
 })

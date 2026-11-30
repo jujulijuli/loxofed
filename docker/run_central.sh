@@ -3,7 +3,7 @@
 #   ./run_central.sh consensus  config.yml  salida/  siteA/round1 siteB/round1 ...
 #   ./run_central.sh meta       config.yml  salida/  siteA/round2 siteB/round2 ...
 set -euo pipefail
-IMAGE="${LOXO_IMAGE:-loxofed:0.7.6}"
+IMAGE="${LOXO_IMAGE:-loxofed:0.7.7}"
 step="${1:?consensus|meta}"; config="${2:?config.yml}"; out="${3:?carpeta de salida}"; shift 3
 mkdir -p "$out"
 mounts=(); sites=""; i=0
